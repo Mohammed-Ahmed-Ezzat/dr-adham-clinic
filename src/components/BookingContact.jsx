@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BOOKING_OPTIONS, CLINIC_INFO } from '../data/clinicData';
 import {
   ClockIcon,
@@ -7,6 +7,12 @@ import {
   PinIcon,
   WhatsAppOutlineIcon,
 } from './Icons';
+
+function getLocalMinDateTime() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+}
 
 export default function BookingContact({
   selectedSpecialty,
@@ -17,8 +23,12 @@ export default function BookingContact({
   const [phone, setPhone] = useState('');
   const [date, setDate] = useState('');
   const [notes, setNotes] = useState('');
+  const [errors, setErrors] = useState({ name: false, phone: false });
   const [status, setStatus] = useState({ text: '', isError: false });
   const [phoneCopied, setPhoneCopied] = useState(false);
+  const [bookingCopied, setBookingCopied] = useState(false);
+  const phoneInputRef = useRef(null);
+  const minDateTime = getLocalMinDateTime();
 
   useEffect(() => {
     if (!phoneCopied) return undefined;
@@ -26,11 +36,36 @@ export default function BookingContact({
     return () => clearTimeout(timer);
   }, [phoneCopied]);
 
-  function buildBookingMessage() {
+  useEffect(() => {
+    if (!bookingCopied) return undefined;
+    const timer = setTimeout(() => setBookingCopied(false), 1800);
+    return () => clearTimeout(timer);
+  }, [bookingCopied]);
+
+  function validateAndBuildMessage() {
     const trimmedName = name.trim();
     const trimmedPhone = phone.trim();
-    if (!trimmedName || !trimmedPhone) return null;
+    const digitsOnly = trimmedPhone.replace(/\D/g, '');
+    const nameInvalid = trimmedName.length < 2;
+    const phoneInvalid = digitsOnly.length < 10 || digitsOnly.length > 15;
 
+    if (nameInvalid || phoneInvalid) {
+      setErrors({ name: nameInvalid, phone: phoneInvalid });
+      setStatus({
+        text: nameInvalid
+          ? 'يرجى إدخال اسم المريض أولاً.'
+          : 'يرجى إدخال رقم هاتف صحيح (10 أرقام على الأقل).',
+        isError: true,
+      });
+      if (nameInvalid) {
+        nameInputRef.current?.focus();
+      } else {
+        phoneInputRef.current?.focus();
+      }
+      return null;
+    }
+
+    setErrors({ name: false, phone: false });
     const formattedDate = date ? date.replace('T', ' الساعة ') : 'غير محدد';
     let message = `طلب حجز موعد — عيادة د. أدهم الشندويلي\nالاسم: ${trimmedName}\nالهاتف: ${trimmedPhone}\nالتخصص: ${selectedSpecialty}\nالموعد المفضل: ${formattedDate}`;
     const trimmedNotes = notes.trim();
@@ -42,14 +77,8 @@ export default function BookingContact({
 
   function handleSubmit(event) {
     event.preventDefault();
-    const message = buildBookingMessage();
-    if (!message) {
-      setStatus({
-        text: 'يرجى إدخال اسم المريض ورقم الهاتف أولاً.',
-        isError: true,
-      });
-      return;
-    }
+    const message = validateAndBuildMessage();
+    if (!message) return;
 
     setStatus({
       text: 'تم تجهيز طلب الحجز بنجاح، وجارٍ فتح WhatsApp للإرسال إلى العيادة.',
@@ -62,22 +91,23 @@ export default function BookingContact({
     );
   }
 
-  function handleCopyBooking() {
-    const message = buildBookingMessage();
-    if (!message) {
-      setStatus({
-        text: 'أدخل الاسم ورقم الهاتف لنسخ بيانات الطلب.',
-        isError: true,
-      });
-      return;
-    }
+  async function handleCopyBooking() {
+    const message = validateAndBuildMessage();
+    if (!message) return;
 
-    navigator.clipboard?.writeText(message).then(() => {
+    try {
+      await navigator.clipboard.writeText(message);
+      setBookingCopied(true);
       setStatus({
         text: 'تم نسخ تفاصيل الحجز إلى الحافظة.',
         isError: false,
       });
-    });
+    } catch {
+      setStatus({
+        text: 'تعذر النسخ التلقائي؛ يمكنك الإرسال مباشرة عبر WhatsApp.',
+        isError: true,
+      });
+    }
   }
 
   function handleCopyPhone() {
@@ -97,35 +127,56 @@ export default function BookingContact({
 
         <div className="book-grid" id="contact">
           <div className="card form-card">
-            <h3 className="card-title card-title--spaced">نموذج طلب حجز موعد</h3>
+            <div className="form-head">
+              <h3 className="card-title">نموذج طلب حجز موعد</h3>
+              <p className="form-sub">أدخل البيانات المطلوبة وسيتم تجهيز رسالة الحجز مباشرة.</p>
+            </div>
             <form id="bookForm" className="form-grid" onSubmit={handleSubmit} noValidate>
               <div className="form-row">
                 <div className="field">
-                  <label htmlFor="fName">اسم المريض</label>
+                  <label htmlFor="fName">
+                    اسم المريض <span className="field-req" aria-hidden="true">*</span>
+                  </label>
                   <input
                     ref={nameInputRef}
                     id="fName"
                     name="n"
                     type="text"
                     required
+                    aria-invalid={errors.name}
+                    className={errors.name ? 'input-error' : undefined}
                     autoComplete="name"
                     placeholder="الاسم ثلاثي"
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (errors.name) setErrors((prev) => ({ ...prev, name: false }));
+                      if (status.isError) setStatus({ text: '', isError: false });
+                    }}
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="fPhone">رقم الهاتف</label>
+                  <label htmlFor="fPhone">
+                    رقم الهاتف <span className="field-req" aria-hidden="true">*</span>
+                  </label>
                   <input
+                    ref={phoneInputRef}
                     id="fPhone"
                     name="p"
                     type="tel"
+                    inputMode="tel"
                     required
                     dir="ltr"
+                    aria-invalid={errors.phone}
+                    className={errors.phone ? 'input-error' : undefined}
                     autoComplete="tel"
                     placeholder="01xxxxxxxxx"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      if (errors.phone) setErrors((prev) => ({ ...prev, phone: false }));
+                      if (status.isError) setStatus({ text: '', isError: false });
+                    }}
                   />
                 </div>
               </div>
@@ -147,11 +198,13 @@ export default function BookingContact({
                   </select>
                 </div>
                 <div className="field">
-                  <label htmlFor="fDate">الموعد المفضل</label>
+                  <label htmlFor="fDate">الموعد المفضل (اختياري)</label>
                   <input
                     id="fDate"
                     name="d"
                     type="datetime-local"
+                    dir="ltr"
+                    min={minDateTime}
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
                   />
@@ -163,7 +216,7 @@ export default function BookingContact({
                 <textarea
                   id="fNotes"
                   name="notes"
-                  rows="2"
+                  rows="3"
                   placeholder="مثلاً: كشف أول مرة / متابعة بعد عملية"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
@@ -186,7 +239,7 @@ export default function BookingContact({
                   id="copyBookingBtn"
                   onClick={handleCopyBooking}
                 >
-                  نسخ بيانات الطلب
+                  {bookingCopied ? 'تم النسخ ✓' : 'نسخ بيانات الطلب'}
                 </button>
               </div>
 

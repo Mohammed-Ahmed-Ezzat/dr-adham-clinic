@@ -1121,6 +1121,18 @@ details.faq-item[open] summary svg {
   border-radius: var(--radius-lg);
 }
 
+.form-head {
+  margin-bottom: 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.form-sub {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--mute);
+}
+
 .form-grid {
   display: grid;
   gap: 18px;
@@ -1144,17 +1156,39 @@ details.faq-item[open] summary svg {
   margin-bottom: 7px;
 }
 
+.field-req {
+  color: var(--danger);
+  margin-inline-start: 2px;
+}
+
 .field input,
 .field select,
 .field textarea {
   width: 100%;
   min-width: 0;
-  padding: 12px 15px;
+  padding: 11px 14px;
   border-radius: 11px;
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
   font-size: 15px;
+  transition: border-color var(--ease), box-shadow var(--ease);
+}
+
+.field input,
+.field select {
+  min-height: 46px;
+}
+
+.field input[type="tel"],
+.field input[type="datetime-local"] {
+  text-align: right;
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 92px;
+  line-height: 1.65;
 }
 
 .field input::placeholder,
@@ -1176,6 +1210,11 @@ details.faq-item[open] summary svg {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+.field .input-error {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
+}
+
 .privacy-note {
   display: flex;
   align-items: center;
@@ -1183,8 +1222,9 @@ details.faq-item[open] summary svg {
   font-size: 13px;
   color: var(--mute);
   background: var(--surface-2);
-  padding: 10px 14px;
+  padding: 11px 14px;
   border-radius: 10px;
+  border: 1px solid var(--border);
 }
 
 .privacy-note svg {
@@ -1200,6 +1240,10 @@ details.faq-item[open] summary svg {
   flex-wrap: wrap;
 }
 
+.form-actions .btn {
+  min-height: 46px;
+}
+
 .form-status {
   font-size: 14px;
   font-weight: 700;
@@ -1207,8 +1251,18 @@ details.faq-item[open] summary svg {
   min-height: 22px;
 }
 
-.form-status--error {
+.form-status:not(:empty) {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(5, 150, 105, 0.09);
+  border: 1px solid rgba(5, 150, 105, 0.24);
+}
+
+.form-status--error,
+.form-status--error:not(:empty) {
   color: var(--danger);
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.25);
 }
 
 .clinic-stack {
@@ -1696,7 +1750,8 @@ details.faq-item[open] summary svg {
     order: -1;
     max-width: 300px;
   }
-  .header-cta {
+  .header-cta,
+  .fab-wa {
     display: none;
   }
 }
@@ -1743,14 +1798,6 @@ details.faq-item[open] summary svg {
   .floating-stack {
     inset-inline-start: 14px;
     bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-  }
-  .fab-wa {
-    width: 48px;
-    height: 48px;
-  }
-  .fab-wa svg {
-    width: 24px;
-    height: 24px;
   }
 }
 
