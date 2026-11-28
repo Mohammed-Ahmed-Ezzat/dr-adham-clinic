@@ -1186,7 +1186,7 @@ details.faq-item[open] summary svg {
 }
 
 .field textarea {
-  resize: vertical;
+  resize: none;
   min-height: 92px;
   line-height: 1.65;
 }
