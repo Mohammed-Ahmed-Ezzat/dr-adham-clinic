@@ -91,9 +91,6 @@ export default function Footer({ onJumpSpecialty }) {
 
         <div className="footer-bottom">
           <span>© د. أدهم الشندويلي — جميع الحقوق محفوظة.</span>
-          <span className="footer-credit" dir="ltr">
-            Developed by Mohammed Ahmed Ezzat
-          </span>
           <span>المحتوى التوعوي بالموقع إرشادي ولا يُغني عن الاستشارة الطبية المباشرة.</span>
         </div>
       </div>
